@@ -1,0 +1,31 @@
+{
+  "name": "showoff",
+  "version": "0.1.0",
+  "description": "Turn your current project, PR, URL, or evidence into a polished showcase video, poster, plan, and share copy.",
+  "type": "module",
+  "private": false,
+  "scripts": {
+    "validate": "node scripts/validate-skill.mjs",
+    "test": "node scripts/validate-skill.mjs && node scripts/test-runtime.mjs"
+  },
+  "author": {
+    "name": "Shyam Sridhar",
+    "url": "https://github.com/shyamsridhar123"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shyamsridhar123/ShowOff"
+  },
+  "license": "MIT",
+  "keywords": [
+    "showoff",
+    "showcase",
+    "video",
+    "demo",
+    "portfolio",
+    "media",
+    "claude-code-skill",
+    "hyperframes",
+    "media-os"
+  ]
+}

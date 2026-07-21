@@ -1,0 +1,87 @@
+{
+  "skill_name": "showoff",
+  "evals": [
+    {
+      "id": 1,
+      "name": "Web app launch showcase",
+      "prompt": "/showoff --goal demo --format landscape https://demo.myapp.io",
+      "files": [],
+      "expected_output": "ShowOff inspects the live app at https://demo.myapp.io, writes a new timestamped run under showoff-output/, and produces showoff.mp4, showoff.jpg, showoff-plan.md, composition-brief.md, share-copy.md, and showoff-manifest.json. The video is grounded only in text actually fetched from the page, and the manifest records the app host under external_services_used with published set to false.",
+      "expectations": [
+        "The run directory is showoff-output/<YYYYMMDD-HHMMSS>/ and no prior run directory is overwritten.",
+        "The source is routed to the product-launch-video HyperFrames route because the positional argument is an app URL.",
+        "evidence-dossier.md records the fetched page title, meta description, and headings, each with the app URL as its source.",
+        "Every on-screen claim in showoff-plan.md traces to a sourced fact; UNVERIFIED claims never appear in the composition.",
+        "showoff.jpg is extracted from the verified frame 0 of showoff.mp4 after re-composition.",
+        "showoff-manifest.json includes schema_version, showoff_version 0.1.0, config, dials, outputs, external_services_used listing the app host, and published false.",
+        "No captions.vtt or transcript.md is produced because narration was not requested."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "GitHub PR showcase",
+      "prompt": "/showoff --goal update --audience devs https://github.com/acme/widgets/pull/42",
+      "files": [],
+      "expected_output": "ShowOff fetches PR #42, builds an update-focused narrative from the PR title, body, and changed files, and renders a 25 second landscape video plus poster, plan, brief, share copy, and manifest. The composition is routed to pr-to-video and every claim traces to the PR content.",
+      "expectations": [
+        "The source is routed to the pr-to-video HyperFrames route because the positional argument is a GitHub PR URL.",
+        "evidence-dossier.md records the PR title, body excerpt, and changed file paths, sourced to the PR URL.",
+        "share-copy.md describes only changes present in the PR; no invented capabilities are added.",
+        "The manifest records the github.com host under external_services_used and sets published false.",
+        "Duration defaults to 25 seconds and format defaults to landscape since neither was overridden."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Supplied evidence with no git repository",
+      "prompt": "/showoff --title \"Launch Notes\" ./evidence",
+      "files": [
+        "evidence/screen1.png",
+        "evidence/screen2.png",
+        "evidence/notes.txt"
+      ],
+      "expected_output": "With no git history, ShowOff treats the supplied ./evidence path as the source, curates the two screenshots and notes.txt, and produces the full output set grounded only in those supplied files. The title is taken from the --title flag.",
+      "expectations": [
+        "The skill works without a git repository and uses the supplied evidence path as its source.",
+        "visual-curator scores evidence/screen1.png and evidence/screen2.png as real on-disk screenshots and lists them in the plan.",
+        "evidence-dossier.md records content extracted from notes.txt with notes.txt as the source.",
+        "The source routes to the general-video HyperFrames route because it is neither a PR URL nor an app URL.",
+        "showoff-manifest.json config.title equals \"Launch Notes\" and no supplied file is uploaded anywhere."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Vertical narrated output for mobile",
+      "prompt": "/showoff --format vertical --narration --duration 20",
+      "files": [],
+      "expected_output": "ShowOff produces a 20 second vertical (9:16) video with a narration track, and because narration is enabled it also writes captions.vtt and transcript.md alongside the standard outputs. The narration script is grounded in the plan and complements the on-screen text.",
+      "expectations": [
+        "The composition uses a 9:16 vertical layout and the duration is 20 seconds.",
+        "A narration script is generated and captions.vtt and transcript.md are produced because --narration is set.",
+        "The narration text repeats no unsourced claim and complements rather than duplicates the on-screen text.",
+        "showoff-manifest.json narration is true and outputs.captions and outputs.transcript are non-null.",
+        "showoff.jpg uses 9:16 framing matching the video."
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Resume from an existing timestamped run",
+      "prompt": "/showoff showoff-output/20260721-101500 resume this run and re-render the poster",
+      "files": [
+        "showoff-output/20260721-101500/evidence-dossier.md",
+        "showoff-output/20260721-101500/showoff-plan.md",
+        "showoff-output/20260721-101500/composition-brief.md",
+        "showoff-output/20260721-101500/showoff.mp4"
+      ],
+      "expected_output": "ShowOff senses the existing run at showoff-output/20260721-101500 via validate-output.mjs. The run is INCOMPLETE (poster and manifest are missing, so state is rendered or has-poster but not done). Because the run is incomplete and the user asks to resume, ShowOff continues in the same timestamped directory: it re-selects frame 0, re-runs check and render, and extracts showoff.jpg. It writes into showoff-output/20260721-101500/ without re-running completed lanes and without creating a new directory. If instead the run had been in done state, ShowOff would treat it as source material and create a new timestamped sibling under showoff-output/.",
+      "expectations": [
+        "The run directory showoff-output/20260721-101500 is identified as INCOMPLETE (poster and manifest absent), so same-directory continuation applies.",
+        "validate-output.mjs is used to sense the run state before selecting work.",
+        "Only the missing or stale stages run; completed evidence and plan sections are not regenerated.",
+        "showoff.jpg is produced from the verified frame 0 and written into showoff-output/20260721-101500/.",
+        "No new timestamped directory is created and the existing validated artifacts are not overwritten.",
+        "If the run had been in done state, a new timestamped sibling would have been created instead and the completed run would not be mutated."
+      ]
+    }
+  ]
+}

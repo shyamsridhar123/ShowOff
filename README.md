@@ -1,0 +1,207 @@
+# ShowOff
+
+Turn your current project, a GitHub PR URL, a URL-backed app, or a supplied evidence path
+into a short polished project showcase: a composed video, a poster image, a written plan, a
+composition brief, and ready-to-paste share copy. ShowOff never automatically publishes or
+uploads the finished artifacts; it writes output to a local timestamped directory.
+
+## Install
+
+### As `/showoff` (recommended)
+
+```
+npx skills add https://github.com/shyamsridhar123/ShowOff --skill showoff
+```
+
+This installs the standalone skill, invoked as `/showoff`.
+
+### As a Claude Code plugin
+
+```
+/plugin marketplace add shyamsridhar123/ShowOff
+/plugin install showoff@showoff
+```
+
+Claude Code namespaces plugin skills. With this install method, invoke
+`/showoff:showoff` instead of `/showoff`.
+
+## Usage
+
+The examples below use the recommended standalone skill install.
+
+```
+/showoff                                         auto-detect the current project (cwd)
+/showoff https://demo.myapp.io                   a running app or website
+/showoff https://github.com/acme/app/pull/42     a GitHub PR
+/showoff ./evidence                              a supplied evidence path (no git needed)
+/showoff --format vertical                        portrait 9:16 output
+/showoff --narration                              add a narration track, captions, transcript
+/showoff --duration 40 --goal pitch               40-second pitch
+/showoff --media approved                         auto-approve grounded media opportunities
+/showoff --title "My Project" --tone bold         set the title and tone
+/showoff showoff-output/20260721-101500 resume and re-render the poster
+```
+
+### Flags
+
+| Flag | Values | Default |
+|------|--------|---------|
+| `--tone` | any preset or freeform phrase | `professional` |
+| `--format` | `landscape`, `vertical`, `square` | `landscape` |
+| `--duration` | integer 10-90 (seconds) | `25` |
+| `--audience` | any phrase | `general` |
+| `--goal` | `demo`, `pitch`, `update`, `tutorial` | `demo` |
+| `--narration` | flag (no value) | off |
+| `--media` | `auto`, `approved`, `none` | `auto` |
+| `--title` | quoted string | inferred |
+| positional | project path, GitHub PR URL, or app URL | cwd |
+
+To resume a prior run, pass its timestamped output directory as the positional argument
+plus a plain-language instruction. There is no resume flag.
+
+**Run vs. resume:** if the run directory is **incomplete** (not `done`), ShowOff continues
+in the same directory, repairing or adding only missing artifacts. If the run directory is
+**done**, ShowOff treats it as source material and creates a new timestamped sibling --
+it never writes into a completed run.
+
+## How it works
+
+```
+/showoff invoked
+     |
+     v
++---------------------------+
+|       State sensor        |  project-context.mjs + validate-output.mjs
++---------------------------+
+     |
+     v
++---------------------------------------------------------------+
+|   Five read-only worker lanes (parallel, return findings)     |
+|   evidence-investigator  product-narrator  visual-curator     |
+|   proof-auditor          taste-director                       |
++---------------------------------------------------------------+
+     |
+     v
++---------------------------+
+|  Orchestrator reconciles  |  verifies claims, drops UNVERIFIED,
+|  and writes the artifacts |  writes dossier + plan (only writer)
++---------------------------+
+     |
+     v
++---------------------------+
+|  Media opportunity pass   |  one checkpoint; --media auto/approved/none
++---------------------------+
+     |
+     v
++---------------------------+
+|  HyperFrames composition  |  check, preview approval, render
++---------------------------+
+     |
+     v
+  showoff-output\<YYYYMMDD-HHMMSS>\
+    evidence-dossier.md
+    showoff-plan.md
+    composition-brief.md
+    composition\               (HyperFrames project)
+    showoff.mp4
+    showoff.jpg
+    share-copy.md
+    showoff-manifest.json
+    captions.vtt               (narration only)
+    transcript.md              (narration only)
+```
+
+HyperFrames owns the composition mechanics, check, preview, and render. Media OS owns asset
+resolution and generation, and only after explicit approval. ShowOff never publishes.
+
+## Requirements
+
+| Component       | Minimum version            |
+|-----------------|----------------------------|
+| Claude Code     | 2.1.198                    |
+| Node.js         | 22.0.0                     |
+| FFmpeg          | 6.0                        |
+| HyperFrames     | installed and on PATH      |
+
+## Outputs
+
+Every normal invocation writes a new timestamped directory under `showoff-output\` in the
+project root. A prior run is never overwritten. Resuming an incomplete run continues in the
+same directory; invoking with a completed run as the positional creates a new sibling.
+
+- `evidence-dossier.md` -- reconciled, sourced facts
+- `showoff-plan.md` -- narrative, visual assets, proof audit, taste, scene breakdown
+- `composition-brief.md` -- the brief handed to HyperFrames
+- `composition\` -- the HyperFrames project
+- `showoff.mp4` -- the composed video (25 s default, 10-90 s accepted)
+- `showoff.jpg` -- the strongest settled frame, baked as frame 0
+- `share-copy.md` -- platform-ready share copy
+- `showoff-manifest.json` -- provenance, config, reproducibility, and claims
+- `captions.vtt` and `transcript.md` -- only when `--narration` is set
+
+## Privacy and boundary
+
+ShowOff never automatically publishes or uploads the finished video, poster, or any
+artifact. It writes only to the local timestamped run directory and records `published:
+false` in the manifest.
+
+External network access is limited and explicit. ShowOff may contact the network only to:
+inspect a supplied PR URL or app URL, run Claude Code model work, update the HyperFrames
+sub-skill, and send explicitly approved requests to Media OS providers. Media providers
+receive only the approved request payload; project evidence is not uploaded without an
+approved Media OS request, and credential files are never read. Every external endpoint
+actually contacted is recorded in the manifest's `external_services_used`. ShowOff does not
+overstate privacy or imply the machine never reaches the network.
+
+## Validate and test
+
+```
+npm test
+```
+
+`npm test` runs the repository validator (`scripts/validate-skill.mjs`) and the runtime
+tests (`scripts/test-runtime.mjs`). The validator checks required files, SKILL.md
+frontmatter and resolvable references, JSON integrity, version agreement across manifests,
+script syntax, em dash hygiene, placeholder content, and the absence of obsolete flags or
+output names. The runtime tests exercise `project-context.mjs` and `validate-output.mjs`
+against temporary fixtures. No external dependencies are required.
+
+You can also validate the plugin manifest:
+
+```
+claude plugin validate .
+```
+
+## Repository layout
+
+```
+ShowOff/
+  .claude-plugin/    plugin.json and marketplace.json
+  docs/              architecture.md
+  evals/             evals.json
+  scripts/           validate-skill.mjs, test-runtime.mjs
+  skills/
+    showoff/
+      SKILL.md
+      references/    orchestration, project-inspection, narrative, taste,
+                     media, composition, delivery
+      templates/     showoff-plan.md, composition-brief.md
+      scripts/       project-context.mjs, validate-output.mjs
+  CONTRIBUTING.md
+  LICENSE
+  README.md
+  SECURITY.md
+  package.json
+```
+
+## Inspiration
+
+ShowOff is an original implementation. The general concept of automating project showcase
+creation was inspired by work in the open-source community, including the idea explored at
+https://github.com/latent-spaces/brag. ShowOff shares no code, assets, or phrasing with
+that project and is not affiliated with it.
+
+---
+Author: Shyam Sridhar (github.com/shyamsridhar123)
+Repository: https://github.com/shyamsridhar123/ShowOff
+License: MIT

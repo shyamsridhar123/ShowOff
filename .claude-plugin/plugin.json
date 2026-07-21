@@ -1,0 +1,23 @@
+{
+  "name": "showoff",
+  "version": "0.1.0",
+  "description": "Turn your current project, a GitHub PR, a URL-backed app, or supplied evidence into a polished showcase video, poster, plan, and share copy.",
+  "author": {
+    "name": "Shyam Sridhar",
+    "url": "https://github.com/shyamsridhar123"
+  },
+  "homepage": "https://github.com/shyamsridhar123/ShowOff",
+  "repository": "https://github.com/shyamsridhar123/ShowOff",
+  "license": "MIT",
+  "keywords": [
+    "showoff",
+    "showcase",
+    "video",
+    "demo",
+    "portfolio",
+    "media",
+    "claude-code-skill",
+    "hyperframes",
+    "media-os"
+  ]
+}

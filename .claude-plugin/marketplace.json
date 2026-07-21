@@ -1,0 +1,16 @@
+{
+  "name": "showoff",
+  "description": "Turn your current project, a GitHub PR, a URL-backed app, or supplied evidence into a polished showcase video, poster, plan, and share copy.",
+  "owner": {
+    "name": "Shyam Sridhar",
+    "url": "https://github.com/shyamsridhar123"
+  },
+  "plugins": [
+    {
+      "name": "showoff",
+      "source": "./",
+      "description": "Convert the current project, a GitHub PR, a URL-backed app, or supplied evidence into a showcase video, poster, plan, and share copy.",
+      "version": "0.1.0"
+    }
+  ]
+}

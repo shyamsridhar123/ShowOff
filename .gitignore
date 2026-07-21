@@ -1,0 +1,11 @@
+node_modules/
+showoff-output/
+.test-runtime-tmp*/
+*.log
+.DS_Store
+Thumbs.db
+dist/
+coverage/
+.env
+*.mp4
+*.png
