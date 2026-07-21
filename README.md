@@ -2,6 +2,10 @@
   <img src="assets/hero/showoff-signal-foundry.jpg" alt="Five evidence streams converging through a precise copper aperture into one cinematic frame" width="100%">
 </p>
 
+<p align="center">
+  <img src="assets/brand/showoff-logo.jpg" alt="The Showrunner, an original mechanical aperture mascot presenting a polished cinematic frame" width="180">
+</p>
+
 <h1 align="center">ShowOff</h1>
 
 <p align="center">
