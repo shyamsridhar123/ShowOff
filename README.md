@@ -32,6 +32,11 @@
 - **Delivery is verified.** HyperFrames must pass its checks, preview approval is required,
   and the poster is pixel-matched against the MP4's actual frame zero.
 
+> [!NOTE]
+> **Build provenance:** ShowOff was built by **Goose** using
+> **[Phoenix](https://github.com/All-The-Vibes/ATV-Phoenix)**, a harness for building and
+> operating outer-loop systems.
+
 <details>
 <summary><strong>Alternate Nano Banana art directions</strong></summary>
 <br>
