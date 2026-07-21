@@ -1,9 +1,45 @@
-# ShowOff
+<p align="center">
+  <img src="assets/hero/showoff-signal-foundry.jpg" alt="Five evidence streams converging through a precise copper aperture into one cinematic frame" width="100%">
+</p>
 
-Turn your current project, a GitHub PR URL, a URL-backed app, or a supplied evidence path
-into a short polished project showcase: a composed video, a poster image, a written plan, a
-composition brief, and ready-to-paste share copy. ShowOff never automatically publishes or
-uploads the finished artifacts; it writes output to a local timestamped directory.
+<h1 align="center">ShowOff</h1>
+
+<p align="center">
+  <strong>Evidence in. Cinema out.</strong><br>
+  Turn any project, pull request, live app, or evidence folder into a cinematic,
+  source-grounded showcase with parallel Claude Code agents.
+</p>
+
+<p align="center">
+  <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-2.1.198%2B-D97706?style=flat-square">
+  <img alt="HyperFrames" src="https://img.shields.io/badge/HyperFrames-0.6%2B-C65A24?style=flat-square">
+  <img alt="FFmpeg" src="https://img.shields.io/badge/FFmpeg-6%2B-5A8F29?style=flat-square">
+  <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2B2B2B?style=flat-square">
+</p>
+
+<p align="center">
+  One command. Five independent research lanes. Every claim verified before render.
+</p>
+
+## Why ShowOff
+
+- **Parallel by design.** Evidence, narrative, visuals, proof, and taste are researched
+  independently, then reconciled by one orchestrator.
+- **Grounded in the real project.** Unsourced metrics, invented features, and fake UI are
+  excluded before they reach the screen.
+- **Taste is a gate, not a prompt adjective.** Explicit design dials govern typography,
+  density, motion, accessibility, and anti-template checks.
+- **Delivery is verified.** HyperFrames must pass its checks, preview approval is required,
+  and the poster is pixel-matched against the MP4's actual frame zero.
+
+<details>
+<summary><strong>Alternate Nano Banana art directions</strong></summary>
+<br>
+<p align="center">
+  <img src="assets/hero/showoff-proof-cinema.jpg" alt="Raw technical evidence passing through a copper verification gate into a cinematic projection" width="49%">
+  <img src="assets/hero/showoff-directors-table.jpg" alt="Five evidence objects arranged around a central cinematic frame on an editorial director's table" width="49%">
+</p>
+</details>
 
 ## Install
 
