@@ -72,6 +72,33 @@ shape, not the execution.
 
 ---
 
+## HyperFrames project scaffolding
+
+The HyperFrames project must be initialized directly inside `composition\` so that marker
+files (`package.json`, `hyperframes.json`, `BRIEF.md`) land at the canonical paths
+`composition\package.json`, `composition\hyperframes.json`, etc.
+
+From the run directory, run:
+
+```
+npx hyperframes init composition
+```
+
+Or change into the directory and initialize the current path:
+
+```
+cd composition && npx hyperframes init .
+```
+
+Do not run `npx hyperframes init <project-name>` from inside `composition\`; that creates
+a nested `composition\<project-name>\` subdirectory and places all marker files there
+instead of directly under `composition\`. Do not manually copy marker files upward from a
+nested subdirectory. `validate-output.mjs` requires a recognizable marker (`package.json`
+or `BRIEF.md`) directly in `composition\` and will report a partial gate if the marker is
+absent or nested.
+
+---
+
 ## Composition brief handoff format
 
 ShowOff produces `composition-brief.md` before any HyperFrames workflow executes. The

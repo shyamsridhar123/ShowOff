@@ -2,7 +2,7 @@
 /**
  * scripts/test-runtime.mjs
  *
- * Dependency-free runtime tests for the ShowOff skill scripts.
+ * Runtime tests for the ShowOff skill scripts (requires FFmpeg >= 6.0).
  *
  * Exercises:
  *   skills/showoff/scripts/project-context.mjs
@@ -10,11 +10,17 @@
  *
  * across the canonical pipeline states:
  *   cold, planned, complete, malformed-manifest, falsely-claimed gate,
- *   narration-missing-captions, plan-missing-sections, canonical-gate-aliases
+ *   narration-missing-captions, plan-missing-sections, canonical-gate-aliases,
+ *   poster-frame-zero-mismatch
  *
  * All fixtures are created under a temporary directory inside the repository
  * (never /tmp) and removed on completion. Exits nonzero on any assertion
  * failure.
+ *
+ * External dependency: FFmpeg >= 6.0 must be on PATH. Media fixtures for
+ * cases expected to reach done are generated with FFmpeg (64x64 H.264 MP4
+ * from lavfi color and a frame-0 JPEG). The mismatch test creates a video
+ * of one color and a poster of another color; validate-output must reject it.
  *
  * Run:  node scripts/test-runtime.mjs
  */
@@ -250,15 +256,37 @@ function fullManifest(overrides) {
 }
 
 // Create a complete run directory with the canonical plan and all required files.
+// Real media fixtures are generated with FFmpeg (64x64 H.264 MP4 + frame-0 JPEG)
+// so that the poster frame-zero MAE check in validate-output.mjs passes.
 function makeCompleteRun(runDir, manifestJson) {
   write(join(runDir, 'evidence-dossier.md'), '# Evidence\n\nVerified findings.\n');
   write(join(runDir, 'showoff-plan.md'), CANONICAL_PLAN);
   write(join(runDir, 'composition-brief.md'), '# Composition Brief\n\nDetails.\n');
   write(join(runDir, 'composition', 'BRIEF.md'), '# HyperFrames Brief\n');
-  write(join(runDir, 'showoff.mp4'), 'FAKEMP4DATA');
-  write(join(runDir, 'showoff.jpg'), 'FAKEJPGDATA');
+  generateMediaFixtures(runDir);
   write(join(runDir, 'share-copy.md'), '# Share Copy\n\nPost text.\n');
   write(join(runDir, 'showoff-manifest.json'), manifestJson);
+}
+
+/**
+ * Generate real media fixtures using FFmpeg:
+ *   showoff.mp4  -- 64x64 blue H.264 MP4, 1 second at 1 fps (lavfi color source)
+ *   showoff.jpg  -- frame 0 of showoff.mp4, quality 2 JPEG
+ * Both are written directly into dir. The poster MAE against the video frame 0
+ * is well within POSTER_MAE_THRESHOLD (3.0) because the JPEG was derived from
+ * the exact same frame.
+ */
+function generateMediaFixtures(dir) {
+  execFileSync('ffmpeg', [
+    '-f', 'lavfi', '-i', 'color=c=blue:size=64x64:rate=1',
+    '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+    '-y', join(dir, 'showoff.mp4'),
+  ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  execFileSync('ffmpeg', [
+    '-i', join(dir, 'showoff.mp4'),
+    '-vframes', '1', '-q:v', '2',
+    '-y', join(dir, 'showoff.jpg'),
+  ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 function parseState(stdout) {
@@ -272,6 +300,22 @@ function parseState(stdout) {
 // ---------------------------------------------------------------------------
 try {
   mkdirp(TMP_ROOT);
+
+  // -------------------------------------------------------------------------
+  // FFmpeg availability check (required for media fixture generation and for
+  // the poster frame-zero MAE check inside validate-output.mjs).
+  // -------------------------------------------------------------------------
+  {
+    try {
+      execFileSync('ffmpeg', ['-version'], {
+        encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    } catch {
+      console.error('[FAIL] FFmpeg is required for runtime tests but was not found on PATH.');
+      console.error('       Install FFmpeg >= 6.0 and add it to PATH, then re-run.');
+      process.exit(1);
+    }
+  }
 
   // -------------------------------------------------------------------------
   // 1. cold
@@ -460,6 +504,44 @@ try {
       ok('validate-output: canonical gate names (handoff, share-copy) accepted, state done');
     } else {
       bad('validate-output gate-aliases: status=' + vo.status + ' state=' + (st && st.state) +
+        ' errors=' + JSON.stringify(st && st.errors));
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // 8. poster frame-zero mismatch: video is one solid color, poster is a
+  // different solid color. validate-output must return broken/exit-1 and
+  // include a frame-zero mismatch error. This guards against the false-positive
+  // where a later settled frame (e.g. -ss 3.5) passes as the poster.
+  // -------------------------------------------------------------------------
+  section('poster frame-zero mismatch');
+  {
+    const runDir = join(TMP_ROOT, 'mismatch', 'showoff-output', '20260721-107000');
+    write(join(runDir, 'evidence-dossier.md'), '# Evidence\n\nVerified findings.\n');
+    write(join(runDir, 'showoff-plan.md'), CANONICAL_PLAN);
+    write(join(runDir, 'composition-brief.md'), '# Composition Brief\n\nDetails.\n');
+    write(join(runDir, 'composition', 'BRIEF.md'), '# HyperFrames Brief\n');
+    // Video: solid blue; Poster: solid red -- deliberately mismatched so MAE >> 3.0.
+    execFileSync('ffmpeg', [
+      '-f', 'lavfi', '-i', 'color=c=blue:size=64x64:rate=1',
+      '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+      '-y', join(runDir, 'showoff.mp4'),
+    ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    execFileSync('ffmpeg', [
+      '-f', 'lavfi', '-i', 'color=c=red:size=64x64:rate=1',
+      '-vframes', '1', '-q:v', '2',
+      '-y', join(runDir, 'showoff.jpg'),
+    ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    write(join(runDir, 'share-copy.md'), '# Share Copy\n\nPost text.\n');
+    write(join(runDir, 'showoff-manifest.json'), fullManifest());
+
+    const vo = runNode(VALIDATE_OUTPUT, [runDir], ROOT);
+    const st = parseState(vo.stdout);
+    const posterMismatch = st && st.errors.some((e) => /mismatch|frame.zero|MAE/i.test(e));
+    if (vo.status === 1 && st && st.state === 'broken' && posterMismatch) {
+      ok('validate-output: mismatched poster (red vs blue) => broken, frame-zero mismatch error');
+    } else {
+      bad('validate-output mismatch: status=' + vo.status + ' state=' + (st && st.state) +
         ' errors=' + JSON.stringify(st && st.errors));
     }
   }

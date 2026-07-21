@@ -41,6 +41,7 @@
 
 import { readFileSync, statSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const runDir = resolve(process.argv[2] || process.cwd());
 
@@ -69,6 +70,16 @@ const GATE_ALIAS_MAP = {
   handoff: 'composition',
   'share-copy': 'share',
 };
+
+// FFmpeg frame-zero poster match.
+// Maximum allowed mean absolute error (MAE) across all rgb24 byte values.
+// Empirical reference: a correct frame-0 JPEG extracted from the rendered MP4
+// yields MAE ~1.3; a poster extracted from a later timestamp (e.g. -ss 3.5)
+// yields MAE ~6.3. Threshold 3.0 leaves comfortable headroom for JPEG and
+// H.264 codec rounding while reliably catching off-frame posters.
+const POSTER_MAE_THRESHOLD = 3.0;
+// 128 MiB -- sufficient for one raw rgb24 frame at 4K (3840x2160x3 ~24 MB).
+const FFMPEG_MAX_BUFFER = 128 * 1024 * 1024;
 
 // ---------------------------------------------------------------------------
 // File / text helpers
@@ -124,14 +135,46 @@ function isItemChecked(sectionText, itemId) {
 // Gate helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Decode one frame from a media file to raw rgb24 pixels using ffmpeg (no shell).
+ * isVideo=true  -> decode frame 0 only (-vframes 1).
+ * isVideo=false -> decode the single frame of the image.
+ * Returns { buf: Buffer } on success or { err: string } on failure.
+ * Absence of ffmpeg is treated as a completion error; this runtime requires FFmpeg >= 6.0.
+ */
+function ffmpegRgb24(filePath, isVideo) {
+  const args = [
+    '-loglevel', 'error',
+    '-i', filePath,
+    ...(isVideo ? ['-vframes', '1'] : []),
+    '-f', 'rawvideo',
+    '-pix_fmt', 'rgb24',
+    'pipe:1',
+  ];
+  const r = spawnSync('ffmpeg', args, { maxBuffer: FFMPEG_MAX_BUFFER });
+  if (r.error?.code === 'ENOBUFS') {
+    return { err: 'ffmpeg output exceeded buffer limit (' + FFMPEG_MAX_BUFFER + ' bytes)' };
+  }
+  if (r.error) {
+    return { err: 'ffmpeg unavailable: ' + r.error.message };
+  }
+  if (r.status !== 0) {
+    const tail = r.stderr
+      ? r.stderr.toString().trim().split('\n').slice(-2).join(' | ')
+      : '';
+    return { err: 'ffmpeg exited ' + r.status + (tail ? ' -- ' + tail : '') };
+  }
+  if (!r.stdout || r.stdout.length === 0) {
+    return { err: 'ffmpeg produced no pixel data from ' + filePath };
+  }
+  return { buf: r.stdout };
+}
+
 const gates = {};
 
 function setGate(name, status, detail) {
   gates[name] = { status, detail: detail || '' };
 }
-
-// ---------------------------------------------------------------------------
-// Gate: evidence dossier
 // ---------------------------------------------------------------------------
 {
   const f = fileInfo('evidence-dossier.md');
@@ -298,7 +341,14 @@ let planText = '';
 }
 
 // ---------------------------------------------------------------------------
-// Gate: poster
+// Gate: poster -- file check then FFmpeg frame-zero match when video present.
+// When both showoff.mp4 and showoff.jpg exist and are non-empty, both are
+// decoded to raw rgb24 (no shell, spawnSync). Frame 0 of the video is
+// compared to the poster's single frame by mean absolute error across all
+// byte values. Threshold: POSTER_MAE_THRESHOLD (3.0). Absence of ffmpeg or
+// any decode failure is a completion error -- this runtime requires FFmpeg.
+// Partial-run semantics: when showoff.mp4 is not yet present the file-level
+// check is sufficient and the pixel check is deferred.
 // ---------------------------------------------------------------------------
 {
   const f = fileInfo('showoff.jpg');
@@ -311,7 +361,69 @@ let planText = '';
     setGate('poster', 'broken', 'showoff.jpg is empty');
     errors.push('showoff.jpg is empty');
   } else {
-    setGate('poster', 'ok');
+    const v = fileInfo('showoff.mp4');
+    if (v.exists && !v.isDir && v.size > 0) {
+      // Both files are present and non-empty: verify poster pixel-matches frame 0.
+      const videoPath = join(runDir, 'showoff.mp4');
+      const posterPath = join(runDir, 'showoff.jpg');
+      const vr = ffmpegRgb24(videoPath, true);
+      if (vr.err) {
+        setGate('poster', 'broken', 'frame-zero match: ffmpeg failed on video: ' + vr.err);
+        errors.push(
+          'showoff.jpg frame-zero match check failed: ' + vr.err +
+          ' -- re-extract the poster from frame 0:' +
+          ' ffmpeg -i showoff.mp4 -vframes 1 -q:v 2 showoff.jpg'
+        );
+      } else {
+        const pr = ffmpegRgb24(posterPath, false);
+        if (pr.err) {
+          setGate('poster', 'broken', 'frame-zero match: ffmpeg failed on poster: ' + pr.err);
+          errors.push(
+            'showoff.jpg frame-zero match check failed: ' + pr.err +
+            ' -- re-extract the poster from frame 0:' +
+            ' ffmpeg -i showoff.mp4 -vframes 1 -q:v 2 showoff.jpg'
+          );
+        } else if (vr.buf.length !== pr.buf.length) {
+          setGate('poster', 'broken',
+            'showoff.jpg dimensions differ from video frame 0' +
+            ' (video ' + vr.buf.length + 'B vs poster ' + pr.buf.length + 'B raw rgb24)'
+          );
+          errors.push(
+            'showoff.jpg dimensions do not match video frame 0 (' +
+            vr.buf.length + ' vs ' + pr.buf.length + ' raw rgb24 bytes)' +
+            ' -- re-extract from frame 0: ffmpeg -i showoff.mp4 -vframes 1 -q:v 2 showoff.jpg'
+          );
+        } else {
+          let diffSum = 0;
+          const len = vr.buf.length;
+          for (let i = 0; i < len; i++) {
+            diffSum += Math.abs(vr.buf[i] - pr.buf[i]);
+          }
+          const mae = diffSum / len;
+          if (mae > POSTER_MAE_THRESHOLD) {
+            setGate('poster', 'broken',
+              'showoff.jpg does not match video frame 0: MAE ' + mae.toFixed(2) +
+              ' > threshold ' + POSTER_MAE_THRESHOLD
+            );
+            errors.push(
+              'showoff.jpg frame-zero mismatch: MAE ' + mae.toFixed(2) +
+              ' exceeds threshold ' + POSTER_MAE_THRESHOLD + '.' +
+              ' A later settled frame (e.g. -ss 3.5) is never acceptable.' +
+              ' Modify the composition initial state so frame 0 is fully settled,' +
+              ' re-render, then re-extract:' +
+              ' ffmpeg -i showoff.mp4 -vframes 1 -q:v 2 showoff.jpg'
+            );
+          } else {
+            setGate('poster', 'ok',
+              'showoff.jpg matches video frame 0 (MAE ' + mae.toFixed(2) + ')'
+            );
+          }
+        }
+      }
+    } else {
+      // showoff.mp4 not yet present; file-level check sufficient for now.
+      setGate('poster', 'ok');
+    }
   }
 }
 

@@ -164,7 +164,10 @@ tests (`scripts/test-runtime.mjs`). The validator checks required files, SKILL.m
 frontmatter and resolvable references, JSON integrity, version agreement across manifests,
 script syntax, em dash hygiene, placeholder content, and the absence of obsolete flags or
 output names. The runtime tests exercise `project-context.mjs` and `validate-output.mjs`
-against temporary fixtures. No external dependencies are required.
+against temporary fixtures, including a poster frame-zero pixel-match test that decodes
+both `showoff.mp4` and `showoff.jpg` to raw rgb24 via FFmpeg and verifies the mean
+absolute error is at or below 3.0. FFmpeg is required for `npm test`; it is already listed
+under Requirements.
 
 You can also validate the plugin manifest:
 

@@ -231,7 +231,7 @@ Gate checks are run via `scripts/validate-output.mjs`. Full specification in
 | 4 | Composition brief + handoff | `composition-brief.md` and `composition\` project | Brief missing or project marker absent |
 | 5 | HyperFrames check | `npx hyperframes check` exits 0 | Any error in check output |
 | 6 | Preview approval + render | `showoff.mp4` exists and nonzero | Missing/zero-byte file, or preview not approved |
-| 7 | Poster | `showoff.jpg` baked from verified frame 0 | File missing or zero bytes |
+| 7 | Poster | `showoff.jpg` extracted from verified frame 0 | File missing, zero bytes, or pixel MAE vs frame 0 exceeds 3.0 |
 | 8 | Share copy | `share-copy.md` (nonempty) | File empty |
 | 9 | Manifest | `showoff-manifest.json` (required fields) | Missing required fields |
 
@@ -263,6 +263,24 @@ source decides the route. Hand `--format`, `--duration`, `--tone`, and the Visua
 list to HyperFrames through the brief. HyperFrames owns composition mechanics, check,
 preview, and render. The HyperFrames project is created under `composition\`.
 
+**HyperFrames project scaffolding:** initialize the project directly inside `composition\`
+so that marker files (`package.json`, `hyperframes.json`, `BRIEF.md`) land at
+`composition\package.json` and so on. From the run directory run:
+
+```
+npx hyperframes init composition
+```
+
+or equivalently, change into the directory first and initialize the current path:
+
+```
+cd composition && npx hyperframes init .
+```
+
+Do not run `npx hyperframes init <project-name>` from inside `composition\`; that creates
+a nested `composition\<project-name>\` subdirectory and copies no marker files upward.
+The validator requires a recognizable marker directly in `composition\`.
+
 ### Media opportunity checkpoint (after plan, before composition)
 
 Read [media](references/media.md). Run exactly one media-opportunity pass on the plan,
@@ -286,9 +304,23 @@ run a preview pass and obtain preview approval before the final render. HyperFra
 Review the settled candidate snapshots from the composition, select the strongest (text
 fully rendered, no motion blur, representative of the content), and set that visual as
 frame 0 of the composition. Re-run `npx hyperframes check` and re-render so frame 0 is
-verified, then extract `showoff.jpg` from the verified frame 0. Do not claim that ffmpeg
-can embed a thumbnail after render without re-composition; the poster must be a real frame
-0 of the rendered video.
+verified, then extract `showoff.jpg` from the verified frame 0:
+
+```
+ffmpeg -i showoff.mp4 -vframes 1 -q:v 2 showoff.jpg
+```
+
+**A later settled frame is never acceptable.** Do not use `-ss` to seek to a later
+timestamp (for example `-ss 3.5`) to extract the poster; that decodes a later frame, not
+frame 0, and will fail the pixel-match check in `validate-output.mjs`. If frame 0 is not
+fully settled -- for example it is a dim pre-animation state -- modify the composition's
+initial state so the first rendered frame is already fully settled, then re-render and
+re-extract from the new frame 0.
+
+Do not claim that ffmpeg can embed a thumbnail into an already-rendered MP4 without
+re-composition; the poster must correspond to the actual frame 0 of showoff.mp4.
+`validate-output.mjs` decodes both files to raw rgb24 and rejects the run if the mean
+absolute error exceeds 3.0.
 
 ### Gate 9 - Manifest
 

@@ -38,6 +38,19 @@ The poster is a real frame of the rendered composition, not a post-hoc thumbnail
 ffmpeg -i showoff.mp4 -vframes 1 -q:v 2 showoff.jpg
 ```
 
+**A later settled frame is never acceptable.** Do not use `-ss` to seek to a later
+timestamp (for example `-ss 3.5`); that extracts a frame after frame 0 and will fail the
+pixel-match gate. If frame 0 is not fully settled -- for example it shows a dim
+pre-animation state -- you must modify the composition's initial state so the first
+rendered frame is already fully settled, then re-render and re-extract from the new
+frame 0. There is no shortcut: re-composition and re-render are required.
+
+`validate-output.mjs` enforces this automatically: when both `showoff.mp4` and
+`showoff.jpg` are present it decodes frame 0 of the video and the poster's single frame
+to raw rgb24 (via `ffmpeg`, no shell), requires equal nonzero buffer lengths (dimensions
+must match), and rejects the run if the mean absolute error across all byte values exceeds
+the documented threshold of 3.0.
+
 Do not claim ffmpeg can embed a thumbnail into an already-rendered MP4 without
 re-composition. The poster must correspond to the actual frame 0 of showoff.mp4.
 
