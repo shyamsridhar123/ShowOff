@@ -1,8 +1,4 @@
 <p align="center">
-  <img src="assets/hero/showoff-signal-foundry.jpg" alt="Five evidence streams converging through a precise copper aperture into one cinematic frame" width="100%">
-</p>
-
-<p align="center">
   <img src="assets/brand/showoff-logo.jpg" alt="The Showrunner, an original mechanical aperture mascot presenting a polished cinematic frame" width="180">
 </p>
 
@@ -40,15 +36,6 @@
 > **Build provenance:** ShowOff was built by **Goose** using
 > **[Phoenix](https://github.com/All-The-Vibes/ATV-Phoenix)**, a harness for building and
 > operating outer-loop systems.
-
-<details>
-<summary><strong>Alternate Nano Banana art directions</strong></summary>
-<br>
-<p align="center">
-  <img src="assets/hero/showoff-proof-cinema.jpg" alt="Raw technical evidence passing through a copper verification gate into a cinematic projection" width="49%">
-  <img src="assets/hero/showoff-directors-table.jpg" alt="Five evidence objects arranged around a central cinematic frame on an editorial director's table" width="49%">
-</p>
-</details>
 
 ## Install
 
