@@ -83,8 +83,8 @@ Full details: [skills/figureout/SKILL.md](skills/figureout/SKILL.md).
 ### As standalone skills (recommended)
 
 ```
-npx skills add https://github.com/shyamsridhar123/ShowOff --skill showoff
-npx skills add https://github.com/shyamsridhar123/ShowOff --skill figureout
+npx skills add https://github.com/All-The-Vibes/ShowOff --skill showoff
+npx skills add https://github.com/All-The-Vibes/ShowOff --skill figureout
 ```
 
 This installs the standalone skills, invoked as `/showoff` and `/figureout`.
@@ -92,7 +92,7 @@ This installs the standalone skills, invoked as `/showoff` and `/figureout`.
 ### As a Claude Code plugin
 
 ```
-/plugin marketplace add shyamsridhar123/ShowOff
+/plugin marketplace add All-The-Vibes/ShowOff
 /plugin install showoff@showoff
 ```
 
@@ -317,7 +317,6 @@ creation was inspired by work in the open-source community, including the idea e
 https://github.com/latent-spaces/brag. ShowOff shares no code, assets, or phrasing with
 that project and is not affiliated with it.
 
----
-Author: Shyam Sridhar (github.com/shyamsridhar123)
-Repository: https://github.com/shyamsridhar123/ShowOff
-License: MIT
+## License
+
+MIT. See [LICENSE](LICENSE).
