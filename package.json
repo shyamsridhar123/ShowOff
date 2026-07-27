@@ -26,6 +26,12 @@
     "media",
     "claude-code-skill",
     "hyperframes",
-    "media-os"
+    "media-os",
+    "transcription",
+    "frames",
+    "whisper",
+    "yt-dlp",
+    "ffmpeg",
+    "multimodal"
   ]
 }

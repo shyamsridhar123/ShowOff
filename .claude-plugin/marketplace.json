@@ -9,7 +9,7 @@
     {
       "name": "showoff",
       "source": "./",
-      "description": "Convert the current project, a GitHub PR, a URL-backed app, or supplied evidence into a showcase video, poster, plan, and share copy.",
+      "description": "Convert the current project, a GitHub PR, a URL-backed app, or supplied evidence into a showcase video, poster, plan, and share copy. Bundles a video-comprehension skill that reads any video or screen recording into frames and a transcript.",
       "version": "0.1.0"
     }
   ]

@@ -5,17 +5,56 @@
 <h1 align="center">ShowOff</h1>
 
 <p align="center">
-  <strong>Evidence in. Cinema out.</strong><br>
-  Turn any project, pull request, live app, or evidence folder into a cinematic,
-  source-grounded showcase with parallel Claude Code agents.
+  <strong>Evidence in. Cinema out. And now: give Claude eyes.</strong><br>
+  Two Claude Code skills in one plugin. Turn any project, pull request, live app, or
+  evidence folder into a cinematic, source-grounded showcase -- and let Claude actually
+  watch, transcribe, and understand any video or screen recording.
 </p>
 
 <p align="center">
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-2.1.198%2B-D97706?style=flat-square">
   <img alt="HyperFrames" src="https://img.shields.io/badge/HyperFrames-0.6%2B-C65A24?style=flat-square">
   <img alt="FFmpeg" src="https://img.shields.io/badge/FFmpeg-6%2B-5A8F29?style=flat-square">
+  <img alt="yt-dlp" src="https://img.shields.io/badge/yt--dlp-supported-C65A24?style=flat-square">
   <img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2B2B2B?style=flat-square">
 </p>
+
+<p align="center">
+  <code>/showoff</code> makes the video. <code>/figureout</code> watches one.
+</p>
+
+## The two skills
+
+| Skill | What it does |
+|-------|--------------|
+| **`/showoff`** | Turns a project, PR, app, or evidence folder into a polished showcase video, poster, plan, and share copy. Parallel research lanes, every claim verified before render. |
+| **`/figureout`** | Gives Claude the ability to **watch any video**. Point it at a YouTube link or a local file and Claude sees the frames and reads the transcript, then answers your questions with timestamps. |
+
+## Give Claude eyes: `/figureout`
+
+Claude cannot watch a video. `/figureout` fixes that.
+
+Hand it a public video URL or a local file, and it pulls a **timestamped transcript**
+(native captions first, with a Whisper fallback) and extracts **auto-scaled frames** with
+FFmpeg. Claude then reads those frames as images and combines them with the transcript --
+so by the time it answers, it has genuinely seen and heard the video.
+
+```
+/figureout https://www.youtube.com/watch?v=... what happens in this video?
+/figureout ./screen-recording.mp4 summarize the bug being demonstrated
+/figureout https://youtu.be/... --start 00:30 --end 00:45   zoom in on one moment
+```
+
+- **Captions-first, Whisper-fallback.** Free and instant when captions exist; falls back to
+  Groq or OpenAI Whisper (extracted audio only) when they do not.
+- **Smart frame budgets.** Scene-aware sampling, perceptual de-duplication, and auto-scaled
+  resolution keep the frame set small but representative.
+- **Focus mode and cue frames.** Narrow to a time window, or pin exact timestamps to
+  inspect specific moments frame by frame.
+- **Feeds `/showoff`.** Pass `--feed-showoff` to emit a structured analysis a `/showoff` run
+  can ingest as grounded evidence -- watch a demo recording, then showcase it.
+
+Full details: [skills/figureout/SKILL.md](skills/figureout/SKILL.md).
 
 <p align="center">
   One command. Five independent research lanes. Every claim verified before render.
@@ -23,6 +62,8 @@
 
 ## Why ShowOff
 
+- **Two skills, one install.** `/showoff` produces cinema; `/figureout` gives Claude the
+  eyes to watch any video. They compose: analyze a recording, then showcase it.
 - **Parallel by design.** Evidence, narrative, visuals, proof, and taste are researched
   independently, then reconciled by one orchestrator.
 - **Grounded in the real project.** Unsourced metrics, invented features, and fake UI are
@@ -39,13 +80,14 @@
 
 ## Install
 
-### As `/showoff` (recommended)
+### As standalone skills (recommended)
 
 ```
 npx skills add https://github.com/shyamsridhar123/ShowOff --skill showoff
+npx skills add https://github.com/shyamsridhar123/ShowOff --skill figureout
 ```
 
-This installs the standalone skill, invoked as `/showoff`.
+This installs the standalone skills, invoked as `/showoff` and `/figureout`.
 
 ### As a Claude Code plugin
 
@@ -54,12 +96,14 @@ This installs the standalone skill, invoked as `/showoff`.
 /plugin install showoff@showoff
 ```
 
-Claude Code namespaces plugin skills. With this install method, invoke
-`/showoff:showoff` instead of `/showoff`.
+Installing the plugin brings both skills. Claude Code namespaces plugin skills, so with this
+install method invoke `/showoff:showoff` and `/showoff:figureout` instead of the bare names.
 
 ## Usage
 
 The examples below use the recommended standalone skill install.
+
+### `/showoff` -- make the showcase
 
 ```
 /showoff                                         auto-detect the current project (cwd)
@@ -74,7 +118,7 @@ The examples below use the recommended standalone skill install.
 /showoff showoff-output/20260721-101500 resume and re-render the poster
 ```
 
-### Flags
+#### `/showoff` flags
 
 | Flag | Values | Default |
 |------|--------|---------|
@@ -95,6 +139,32 @@ plus a plain-language instruction. There is no resume flag.
 in the same directory, repairing or adding only missing artifacts. If the run directory is
 **done**, ShowOff treats it as source material and creates a new timestamped sibling --
 it never writes into a completed run.
+
+### `/figureout` -- watch a video
+
+```
+/figureout https://www.youtube.com/watch?v=...    watch and summarize a video
+/figureout ./demo.mp4 what feature is shown?       ask a question about a local file
+/figureout <url> --detail transcript               transcript-only, no video download
+/figureout <url> --start 00:30 --end 00:45         focus on a time window
+/figureout <url> --timestamps "00:10,01:22"        pin exact moments as cue frames
+/figureout <url> --feed-showoff                    emit analysis for a /showoff run to ingest
+```
+
+#### `/figureout` flags
+
+| Flag | Values | Default |
+|------|--------|---------|
+| positional | public video URL or local video path | required |
+| `--question` | quoted string (or trailing free text) | none |
+| `--detail` | `transcript`, `efficient`, `balanced`, `token-burner` | `balanced` |
+| `--start` / `--end` | seconds or `MM:SS` (focus window) | full video |
+| `--timestamps` | comma list of `MM:SS` cue frames | none |
+| `--resolution` | frame width in px | `512` |
+| `--no-dedup` | flag (no value); keep near-duplicate frames | dedup on |
+| `--no-whisper` | flag (no value); never fall back to Whisper | fallback on |
+| `--out-dir` | path for the working directory | system temp |
+| `--feed-showoff` | flag (no value); write `figureout-analysis.json` | off |
 
 ## How it works
 
@@ -148,12 +218,17 @@ resolution and generation, and only after explicit approval. ShowOff never publi
 
 ## Requirements
 
-| Component       | Minimum version            |
-|-----------------|----------------------------|
-| Claude Code     | 2.1.198                    |
-| Node.js         | 22.0.0                     |
-| FFmpeg          | 6.0                        |
-| HyperFrames     | installed and on PATH      |
+| Component       | Minimum version            | Used by |
+|-----------------|----------------------------|---------|
+| Claude Code     | 2.1.198                    | both |
+| Node.js         | 22.0.0                     | both |
+| FFmpeg          | 6.0                        | both |
+| HyperFrames     | installed and on PATH      | `/showoff` |
+| yt-dlp          | installed and on PATH      | `/figureout` (URL sources) |
+| Groq or OpenAI API key | optional            | `/figureout` (Whisper fallback when captions are absent) |
+
+`/figureout` ships a setup preflight (`scripts/setup.mjs`) that checks for FFmpeg, ffprobe,
+and yt-dlp and scaffolds a config file for an optional Whisper key.
 
 ## Outputs
 
@@ -222,6 +297,12 @@ ShowOff/
                      media, composition, delivery
       templates/     showoff-plan.md, composition-brief.md
       scripts/       project-context.mjs, validate-output.mjs
+    figureout/
+      SKILL.md
+      references/    pipeline, transcription, setup, showoff-bridge
+      templates/     analysis-report.md
+      scripts/       figureout.mjs, frames.mjs, transcribe.mjs, whisper.mjs,
+                     config.mjs, setup.mjs, project-context.mjs, showoff-bridge.mjs
   CONTRIBUTING.md
   LICENSE
   README.md

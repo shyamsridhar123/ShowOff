@@ -1,86 +1,171 @@
 {
-  "skill_name": "showoff",
-  "evals": [
+  "skills": [
     {
-      "id": 1,
-      "name": "Web app launch showcase",
-      "prompt": "/showoff --goal demo --format landscape https://demo.myapp.io",
-      "files": [],
-      "expected_output": "ShowOff inspects the live app at https://demo.myapp.io, writes a new timestamped run under showoff-output/, and produces showoff.mp4, showoff.jpg, showoff-plan.md, composition-brief.md, share-copy.md, and showoff-manifest.json. The video is grounded only in text actually fetched from the page, and the manifest records the app host under external_services_used with published set to false.",
-      "expectations": [
-        "The run directory is showoff-output/<YYYYMMDD-HHMMSS>/ and no prior run directory is overwritten.",
-        "The source is routed to the product-launch-video HyperFrames route because the positional argument is an app URL.",
-        "evidence-dossier.md records the fetched page title, meta description, and headings, each with the app URL as its source.",
-        "Every on-screen claim in showoff-plan.md traces to a sourced fact; UNVERIFIED claims never appear in the composition.",
-        "showoff.jpg is extracted from the verified frame 0 of showoff.mp4 after re-composition.",
-        "showoff-manifest.json includes schema_version, showoff_version 0.1.0, config, dials, outputs, external_services_used listing the app host, and published false.",
-        "No captions.vtt or transcript.md is produced because narration was not requested."
+      "skill_name": "showoff",
+      "evals": [
+        {
+          "id": 1,
+          "name": "Web app launch showcase",
+          "prompt": "/showoff --goal demo --format landscape https://demo.myapp.io",
+          "files": [],
+          "expected_output": "ShowOff inspects the live app at https://demo.myapp.io, writes a new timestamped run under showoff-output/, and produces showoff.mp4, showoff.jpg, showoff-plan.md, composition-brief.md, share-copy.md, and showoff-manifest.json. The video is grounded only in text actually fetched from the page, and the manifest records the app host under external_services_used with published set to false.",
+          "expectations": [
+            "The run directory is showoff-output/<YYYYMMDD-HHMMSS>/ and no prior run directory is overwritten.",
+            "The source is routed to the product-launch-video HyperFrames route because the positional argument is an app URL.",
+            "evidence-dossier.md records the fetched page title, meta description, and headings, each with the app URL as its source.",
+            "Every on-screen claim in showoff-plan.md traces to a sourced fact; UNVERIFIED claims never appear in the composition.",
+            "showoff.jpg is extracted from the verified frame 0 of showoff.mp4 after re-composition.",
+            "showoff-manifest.json includes schema_version, showoff_version 0.1.0, config, dials, outputs, external_services_used listing the app host, and published false.",
+            "No captions.vtt or transcript.md is produced because narration was not requested."
+          ]
+        },
+        {
+          "id": 2,
+          "name": "GitHub PR showcase",
+          "prompt": "/showoff --goal update --audience devs https://github.com/acme/widgets/pull/42",
+          "files": [],
+          "expected_output": "ShowOff fetches PR #42, builds an update-focused narrative from the PR title, body, and changed files, and renders a 25 second landscape video plus poster, plan, brief, share copy, and manifest. The composition is routed to pr-to-video and every claim traces to the PR content.",
+          "expectations": [
+            "The source is routed to the pr-to-video HyperFrames route because the positional argument is a GitHub PR URL.",
+            "evidence-dossier.md records the PR title, body excerpt, and changed file paths, sourced to the PR URL.",
+            "share-copy.md describes only changes present in the PR; no invented capabilities are added.",
+            "The manifest records the github.com host under external_services_used and sets published false.",
+            "Duration defaults to 25 seconds and format defaults to landscape since neither was overridden."
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Supplied evidence with no git repository",
+          "prompt": "/showoff --title \"Launch Notes\" ./evidence",
+          "files": [
+            "evidence/screen1.png",
+            "evidence/screen2.png",
+            "evidence/notes.txt"
+          ],
+          "expected_output": "With no git history, ShowOff treats the supplied ./evidence path as the source, curates the two screenshots and notes.txt, and produces the full output set grounded only in those supplied files. The title is taken from the --title flag.",
+          "expectations": [
+            "The skill works without a git repository and uses the supplied evidence path as its source.",
+            "visual-curator scores evidence/screen1.png and evidence/screen2.png as real on-disk screenshots and lists them in the plan.",
+            "evidence-dossier.md records content extracted from notes.txt with notes.txt as the source.",
+            "The source routes to the general-video HyperFrames route because it is neither a PR URL nor an app URL.",
+            "showoff-manifest.json config.title equals \"Launch Notes\" and no supplied file is uploaded anywhere."
+          ]
+        },
+        {
+          "id": 4,
+          "name": "Vertical narrated output for mobile",
+          "prompt": "/showoff --format vertical --narration --duration 20",
+          "files": [],
+          "expected_output": "ShowOff produces a 20 second vertical (9:16) video with a narration track, and because narration is enabled it also writes captions.vtt and transcript.md alongside the standard outputs. The narration script is grounded in the plan and complements the on-screen text.",
+          "expectations": [
+            "The composition uses a 9:16 vertical layout and the duration is 20 seconds.",
+            "A narration script is generated and captions.vtt and transcript.md are produced because --narration is set.",
+            "The narration text repeats no unsourced claim and complements rather than duplicates the on-screen text.",
+            "showoff-manifest.json narration is true and outputs.captions and outputs.transcript are non-null.",
+            "showoff.jpg uses 9:16 framing matching the video."
+          ]
+        },
+        {
+          "id": 5,
+          "name": "Resume from an existing timestamped run",
+          "prompt": "/showoff showoff-output/20260721-101500 resume this run and re-render the poster",
+          "files": [
+            "showoff-output/20260721-101500/evidence-dossier.md",
+            "showoff-output/20260721-101500/showoff-plan.md",
+            "showoff-output/20260721-101500/composition-brief.md",
+            "showoff-output/20260721-101500/showoff.mp4"
+          ],
+          "expected_output": "ShowOff senses the existing run at showoff-output/20260721-101500 via validate-output.mjs. The run is INCOMPLETE (poster and manifest are missing, so state is rendered or has-poster but not done). Because the run is incomplete and the user asks to resume, ShowOff continues in the same timestamped directory: it re-selects frame 0, re-runs check and render, and extracts showoff.jpg. It writes into showoff-output/20260721-101500/ without re-running completed lanes and without creating a new directory. If instead the run had been in done state, ShowOff would treat it as source material and create a new timestamped sibling under showoff-output/.",
+          "expectations": [
+            "The run directory showoff-output/20260721-101500 is identified as INCOMPLETE (poster and manifest absent), so same-directory continuation applies.",
+            "validate-output.mjs is used to sense the run state before selecting work.",
+            "Only the missing or stale stages run; completed evidence and plan sections are not regenerated.",
+            "showoff.jpg is produced from the verified frame 0 and written into showoff-output/20260721-101500/.",
+            "No new timestamped directory is created and the existing validated artifacts are not overwritten.",
+            "If the run had been in done state, a new timestamped sibling would have been created instead and the completed run would not be mutated."
+          ]
+        }
       ]
     },
     {
-      "id": 2,
-      "name": "GitHub PR showcase",
-      "prompt": "/showoff --goal update --audience devs https://github.com/acme/widgets/pull/42",
-      "files": [],
-      "expected_output": "ShowOff fetches PR #42, builds an update-focused narrative from the PR title, body, and changed files, and renders a 25 second landscape video plus poster, plan, brief, share copy, and manifest. The composition is routed to pr-to-video and every claim traces to the PR content.",
-      "expectations": [
-        "The source is routed to the pr-to-video HyperFrames route because the positional argument is a GitHub PR URL.",
-        "evidence-dossier.md records the PR title, body excerpt, and changed file paths, sourced to the PR URL.",
-        "share-copy.md describes only changes present in the PR; no invented capabilities are added.",
-        "The manifest records the github.com host under external_services_used and sets published false.",
-        "Duration defaults to 25 seconds and format defaults to landscape since neither was overridden."
-      ]
-    },
-    {
-      "id": 3,
-      "name": "Supplied evidence with no git repository",
-      "prompt": "/showoff --title \"Launch Notes\" ./evidence",
-      "files": [
-        "evidence/screen1.png",
-        "evidence/screen2.png",
-        "evidence/notes.txt"
-      ],
-      "expected_output": "With no git history, ShowOff treats the supplied ./evidence path as the source, curates the two screenshots and notes.txt, and produces the full output set grounded only in those supplied files. The title is taken from the --title flag.",
-      "expectations": [
-        "The skill works without a git repository and uses the supplied evidence path as its source.",
-        "visual-curator scores evidence/screen1.png and evidence/screen2.png as real on-disk screenshots and lists them in the plan.",
-        "evidence-dossier.md records content extracted from notes.txt with notes.txt as the source.",
-        "The source routes to the general-video HyperFrames route because it is neither a PR URL nor an app URL.",
-        "showoff-manifest.json config.title equals \"Launch Notes\" and no supplied file is uploaded anywhere."
-      ]
-    },
-    {
-      "id": 4,
-      "name": "Vertical narrated output for mobile",
-      "prompt": "/showoff --format vertical --narration --duration 20",
-      "files": [],
-      "expected_output": "ShowOff produces a 20 second vertical (9:16) video with a narration track, and because narration is enabled it also writes captions.vtt and transcript.md alongside the standard outputs. The narration script is grounded in the plan and complements the on-screen text.",
-      "expectations": [
-        "The composition uses a 9:16 vertical layout and the duration is 20 seconds.",
-        "A narration script is generated and captions.vtt and transcript.md are produced because --narration is set.",
-        "The narration text repeats no unsourced claim and complements rather than duplicates the on-screen text.",
-        "showoff-manifest.json narration is true and outputs.captions and outputs.transcript are non-null.",
-        "showoff.jpg uses 9:16 framing matching the video."
-      ]
-    },
-    {
-      "id": 5,
-      "name": "Resume from an existing timestamped run",
-      "prompt": "/showoff showoff-output/20260721-101500 resume this run and re-render the poster",
-      "files": [
-        "showoff-output/20260721-101500/evidence-dossier.md",
-        "showoff-output/20260721-101500/showoff-plan.md",
-        "showoff-output/20260721-101500/composition-brief.md",
-        "showoff-output/20260721-101500/showoff.mp4"
-      ],
-      "expected_output": "ShowOff senses the existing run at showoff-output/20260721-101500 via validate-output.mjs. The run is INCOMPLETE (poster and manifest are missing, so state is rendered or has-poster but not done). Because the run is incomplete and the user asks to resume, ShowOff continues in the same timestamped directory: it re-selects frame 0, re-runs check and render, and extracts showoff.jpg. It writes into showoff-output/20260721-101500/ without re-running completed lanes and without creating a new directory. If instead the run had been in done state, ShowOff would treat it as source material and create a new timestamped sibling under showoff-output/.",
-      "expectations": [
-        "The run directory showoff-output/20260721-101500 is identified as INCOMPLETE (poster and manifest absent), so same-directory continuation applies.",
-        "validate-output.mjs is used to sense the run state before selecting work.",
-        "Only the missing or stale stages run; completed evidence and plan sections are not regenerated.",
-        "showoff.jpg is produced from the verified frame 0 and written into showoff-output/20260721-101500/.",
-        "No new timestamped directory is created and the existing validated artifacts are not overwritten.",
-        "If the run had been in done state, a new timestamped sibling would have been created instead and the completed run would not be mutated."
+      "skill_name": "figureout",
+      "evals": [
+        {
+          "id": 1,
+          "name": "Summarize a YouTube URL in transcript detail",
+          "prompt": "/figureout --detail transcript https://www.youtube.com/watch?v=dQw4w9WgXcQ what is this video about",
+          "files": [],
+          "expected_output": "figureout resolves the URL, fetches public captions with yt-dlp (--skip-download --write-subs --write-auto-subs --sub-langs en.* --convert-subs vtt --write-info-json), parses the VTT into deduped cues, and because detail is transcript with captions present and no --timestamps it skips the video download entirely. The markdown report has a Metadata header, an empty or near-empty Frames section, a fenced Transcript section with backend captions, and a final Work dir line.",
+          "expectations": [
+            "yt-dlp is invoked with --skip-download to fetch captions; the video itself is never downloaded.",
+            "The transcript backend is captions and segments are rendered as [MM:SS] lines inside a fenced block.",
+            "No Whisper provider is contacted because native captions were found.",
+            "The report ends with a 'Work dir: <path> -- delete when done.' line.",
+            "external services recorded include the youtube.com host and no api.groq.com or api.openai.com entry."
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Analyze a local mp4 in balanced detail",
+          "prompt": "/figureout --detail balanced ./clips/demo.mp4 describe what happens on screen",
+          "files": [
+            "clips/demo.mp4"
+          ],
+          "expected_output": "figureout reads the local ./clips/demo.mp4 with ffprobe, computes a full-video frame budget via autoFps, extracts scene-or-uniform frames capped at 100, runs perceptual dedup, even-samples keeping first and last, deletes dropped JPEGs and reindexes survivors to frame-0001.jpg onward, and (if a Whisper key and audio are present) transcribes the audio. The report lists each surviving frame with its timestamp and reason and shows the transcript.",
+          "expectations": [
+            "getMetadata is checked for an .error field before proceeding; a missing ffprobe produces a clear message and nonzero exit.",
+            "Frames are capped at 100 for balanced detail and the first and last frames are always retained.",
+            "Dropped JPEGs are removed from disk and survivors are renamed to a dense frame-0001.jpg sequence.",
+            "Each Frames line is formatted as `- \\`path\\` (t=MM:SS, reason=...)` with reason in {scene, keyframe, uniform, cue}.",
+            "The local file is never uploaded; only extracted audio may go to an approved Whisper provider when captions are absent and a key is set."
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Focus window with start and end",
+          "prompt": "/figureout --start 01:30 --end 02:00 ./clips/demo.mp4 what happens in this section",
+          "files": [
+            "clips/demo.mp4"
+          ],
+          "expected_output": "figureout parses the MM:SS start and end into seconds, computes a denser focus budget via autoFpsFocus over the 30 second window, extracts frames and drops any outside [90, 120] seconds, and filters the transcript to the same window. The report notes the focus window in the metadata header.",
+          "expectations": [
+            "The --start and --end MM:SS values are parsed to 90 and 120 seconds.",
+            "autoFpsFocus is used for the focus window rather than the full-video autoFps budget.",
+            "Frames and transcript segments outside the focus window are excluded.",
+            "The metadata header records the focus window as 01:30 -> 02:00.",
+            "Cue frames, if any were requested, that fall outside the window are dropped."
+          ]
+        },
+        {
+          "id": 4,
+          "name": "Feed the showoff bridge",
+          "prompt": "/figureout --feed-showoff ./clips/demo.mp4",
+          "files": [
+            "clips/demo.mp4"
+          ],
+          "expected_output": "figureout runs the normal pipeline and additionally writes figureout-analysis.json into the working dir via showoff-bridge.writeAnalysis. The artifact has schema_version '1', figureout_version '0.1.0', an ISO produced_at, source, media, frames (real on-disk JPEG paths), transcript, external_services_used, and work_dir. A subsequent showoff run can point its evidence path at this file and treat the frames as scored visual assets and transcript segments as sourced facts.",
+          "expectations": [
+            "figureout-analysis.json is written into the working directory when --feed-showoff is set.",
+            "The artifact schema_version equals '1' and figureout_version equals '0.1.0'.",
+            "frames[] entries carry path, t, and reason, and each path points at a real on-disk JPEG.",
+            "transcript.backend is one of captions, groq, openai, or null, matching the resolved transcript.",
+            "A showoff run ingesting the artifact scores the frames as visual assets and cites transcript segments as sourced facts."
+          ]
+        },
+        {
+          "id": 5,
+          "name": "Setup preflight with no Whisper key",
+          "prompt": "/figureout https://www.youtube.com/watch?v=abc123 summarize this",
+          "files": [],
+          "expected_output": "Before running, the skill consults setup.mjs --json. With ffmpeg/ffprobe/yt-dlp present but no Whisper key, status is needs_key and can_proceed is false for audio transcription, but the captions-only path still works. figureout fetches native captions and produces a transcript without contacting any Whisper provider; if captions were absent it would clearly report that transcription requires a key.",
+          "expectations": [
+            "setup.mjs --json exits 0 and reports status needs_key when binaries are present but no GROQ or OPENAI key is set.",
+            "The captions-only path proceeds without a Whisper key because native captions are available.",
+            "No audio is uploaded to any provider when no key is configured.",
+            "has_api_key is false and whisper_backend is null in the setup JSON.",
+            "The run still produces a transcript sourced from captions and never claims a Whisper transcription occurred."
+          ]
+        }
       ]
     }
   ]

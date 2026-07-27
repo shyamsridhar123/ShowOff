@@ -1,5 +1,7 @@
 node_modules/
 showoff-output/
+figureout-output/
+.omc/
 .test-runtime-tmp*/
 *.log
 .DS_Store

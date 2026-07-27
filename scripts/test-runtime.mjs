@@ -545,6 +545,46 @@ try {
         ' errors=' + JSON.stringify(st && st.errors));
     }
   }
+
+  // -------------------------------------------------------------------------
+  // 9. figureout smoke: project-context and setup emit valid JSON with the
+  // documented top-level keys. These require neither network access nor a
+  // Whisper key, and do not depend on ffmpeg being present.
+  // -------------------------------------------------------------------------
+  section('figureout smoke');
+  {
+    const FIG_PROJECT_CONTEXT = resolve(
+      ROOT, 'skills', 'figureout', 'scripts', 'project-context.mjs',
+    );
+    const FIG_SETUP = resolve(ROOT, 'skills', 'figureout', 'scripts', 'setup.mjs');
+
+    const proj = join(TMP_ROOT, 'figureout', 'project');
+    mkdirp(proj);
+
+    // project-context.mjs emits { cwd, platform, binaries, existingOutputs, ... }
+    const pc = runNode(FIG_PROJECT_CONTEXT, [], proj);
+    const ctx = parseState(pc.stdout);
+    if (
+      pc.status === 0 && ctx &&
+      typeof ctx.cwd === 'string' &&
+      typeof ctx.platform === 'string' &&
+      ctx.binaries && typeof ctx.binaries === 'object' &&
+      ctx.existingOutputs && typeof ctx.existingOutputs === 'object'
+    ) {
+      ok('figureout project-context: valid JSON with cwd, platform, binaries, existingOutputs');
+    } else {
+      bad('figureout project-context: status=' + pc.status + ' stdout=' + pc.stdout.slice(0, 200));
+    }
+
+    // setup.mjs --json emits { status, ... } and exits 0.
+    const su = runNode(FIG_SETUP, ['--json'], proj);
+    const setupState = parseState(su.stdout);
+    if (su.status === 0 && setupState && typeof setupState.status === 'string') {
+      ok('figureout setup --json: exit 0, JSON with status field (' + setupState.status + ')');
+    } else {
+      bad('figureout setup --json: status=' + su.status + ' stdout=' + su.stdout.slice(0, 200));
+    }
+  }
 } finally {
   try {
     rmSync(TMP_ROOT, { recursive: true, force: true });
