@@ -68,6 +68,48 @@ function readJson(p) {
 // ---------------------------------------------------------------------------
 section('Required files');
 
+// Per-skill definitions. Each skill validates its own required files,
+// frontmatter name, templates-only mustache allowlist, and script syntax.
+const SKILLS = [
+  {
+    name: 'showoff',
+    required: [
+      'skills/showoff/SKILL.md',
+      'skills/showoff/references/orchestration.md',
+      'skills/showoff/references/project-inspection.md',
+      'skills/showoff/references/narrative.md',
+      'skills/showoff/references/taste.md',
+      'skills/showoff/references/media.md',
+      'skills/showoff/references/composition.md',
+      'skills/showoff/references/delivery.md',
+      'skills/showoff/templates/showoff-plan.md',
+      'skills/showoff/templates/composition-brief.md',
+      'skills/showoff/scripts/project-context.mjs',
+      'skills/showoff/scripts/validate-output.mjs',
+    ],
+  },
+  {
+    name: 'figureout',
+    required: [
+      'skills/figureout/SKILL.md',
+      'skills/figureout/references/pipeline.md',
+      'skills/figureout/references/transcription.md',
+      'skills/figureout/references/setup.md',
+      'skills/figureout/references/showoff-bridge.md',
+      'skills/figureout/templates/analysis-report.md',
+      'skills/figureout/scripts/project-context.mjs',
+      'skills/figureout/scripts/config.mjs',
+      'skills/figureout/scripts/setup.mjs',
+      'skills/figureout/scripts/frames.mjs',
+      'skills/figureout/scripts/transcribe.mjs',
+      'skills/figureout/scripts/whisper.mjs',
+      'skills/figureout/scripts/figureout.mjs',
+      'skills/figureout/scripts/showoff-bridge.mjs',
+    ],
+  },
+];
+
+// Repo-wide required files (not tied to any single skill).
 const REQUIRED = [
   'README.md',
   'LICENSE',
@@ -81,22 +123,6 @@ const REQUIRED = [
   'docs/architecture.md',
   '.claude-plugin/plugin.json',
   '.claude-plugin/marketplace.json',
-  // Skill core
-  'skills/showoff/SKILL.md',
-  // References (all must be present and linked from SKILL.md)
-  'skills/showoff/references/orchestration.md',
-  'skills/showoff/references/project-inspection.md',
-  'skills/showoff/references/narrative.md',
-  'skills/showoff/references/taste.md',
-  'skills/showoff/references/media.md',
-  'skills/showoff/references/composition.md',
-  'skills/showoff/references/delivery.md',
-  // Templates
-  'skills/showoff/templates/showoff-plan.md',
-  'skills/showoff/templates/composition-brief.md',
-  // Scripts
-  'skills/showoff/scripts/project-context.mjs',
-  'skills/showoff/scripts/validate-output.mjs',
 ];
 
 for (const f of REQUIRED) {
@@ -104,16 +130,26 @@ for (const f of REQUIRED) {
   else fail('Missing: ' + f);
 }
 
-// ---------------------------------------------------------------------------
-// 2. SKILL.md frontmatter and line count
-// ---------------------------------------------------------------------------
-section('SKILL.md');
+for (const skill of SKILLS) {
+  for (const f of skill.required) {
+    if (existsSync(resolve(ROOT, f))) pass(f);
+    else fail('Missing: ' + f);
+  }
+}
 
-const SKILL_PATH = resolve(ROOT, 'skills', 'showoff', 'SKILL.md');
+// ---------------------------------------------------------------------------
+// 2. SKILL.md frontmatter and line count (per skill)
+// ---------------------------------------------------------------------------
+for (const skill of SKILLS) {
+  section('SKILL.md (' + skill.name + ')');
 
-if (!existsSync(SKILL_PATH)) {
-  warn('skills/showoff/SKILL.md not present -- skipping all SKILL.md checks');
-} else {
+  const SKILL_PATH = resolve(ROOT, 'skills', skill.name, 'SKILL.md');
+
+  if (!existsSync(SKILL_PATH)) {
+    warn('skills/' + skill.name + '/SKILL.md not present -- skipping SKILL.md checks');
+    continue;
+  }
+
   // Normalize line endings so Windows CRLF files parse correctly.
   const skillContent = readFileSync(SKILL_PATH, 'utf8').replace(/\r\n/g, '\n');
   const skillLines = skillContent.split('\n');
@@ -133,10 +169,11 @@ if (!existsSync(SKILL_PATH)) {
     } else {
       const fm = skillContent.slice(4, fmEnd);
 
-      if (/^name:\s*showoff\s*$/m.test(fm)) {
-        pass('frontmatter name: showoff');
+      const nameRe = new RegExp('^name:\\s*' + skill.name + '\\s*$', 'm');
+      if (nameRe.test(fm)) {
+        pass('frontmatter name: ' + skill.name);
       } else {
-        fail('frontmatter missing "name: showoff"');
+        fail('frontmatter missing "name: ' + skill.name + '"');
       }
 
       const descM = fm.match(/^description:\s*(.+)$/m);
@@ -146,7 +183,6 @@ if (!existsSync(SKILL_PATH)) {
         // Handle YAML block scalars (> or |): collect indented continuation lines.
         let descText = descM[1].trim();
         if (descText === '>' || descText === '|') {
-          // Collect all indented lines following "description:"
           const descIdx = fm.indexOf('\ndescription:');
           const afterDesc = fm.slice(descIdx === -1 ? 0 : descIdx + 1);
           const blockLines = [];
@@ -174,7 +210,7 @@ if (!existsSync(SKILL_PATH)) {
   }
 
   // References inside SKILL.md must resolve to existing local paths
-  section('SKILL.md local references');
+  section('SKILL.md local references (' + skill.name + ')');
   const refRe = /\[.*?\]\((?!https?:\/\/)([^)#\s]+)\)/g;
   let refMatch;
   let anyRef = false;
@@ -261,11 +297,16 @@ const scriptFiles = walkFiles(resolve(ROOT, 'scripts'), []).filter(
   (f) => f.endsWith('.mjs') || f.endsWith('.js'),
 );
 
-const skillScriptFiles = existsSync(resolve(ROOT, 'skills', 'showoff'))
-  ? walkFiles(resolve(ROOT, 'skills', 'showoff'), ['node_modules']).filter(
+const skillScriptFiles = [];
+for (const skill of SKILLS) {
+  const dir = resolve(ROOT, 'skills', skill.name);
+  if (!existsSync(dir)) continue;
+  skillScriptFiles.push(
+    ...walkFiles(dir, ['node_modules']).filter(
       (f) => f.endsWith('.mjs') || f.endsWith('.js'),
-    )
-  : [];
+    ),
+  );
+}
 
 for (const f of [...scriptFiles, ...skillScriptFiles]) {
   try {
@@ -284,7 +325,7 @@ section('No em dash (U+2014) in text files');
 
 const TEXT_EXTS = new Set(['.md', '.txt', '.json', '.mjs', '.js', '.ts', '.yaml', '.yml', '.sh']);
 const EM_DASH = '\u2014';
-const allFiles = walkFiles(ROOT, ['.git', 'node_modules', 'showoff-output']);
+const allFiles = walkFiles(ROOT, ['.git', 'node_modules', 'showoff-output', '.omc']);
 
 let emDashFound = false;
 for (const f of allFiles) {
@@ -317,7 +358,7 @@ const BAD_PATTERNS = [
   { re: new RegExp('\\b' + _F + _I + _X + _M + _E + '\\b'), label: _F + _I + _X + _M + _E },
 ];
 
-const TEMPLATES_DIR = resolve(ROOT, 'skills', 'showoff', 'templates');
+const TEMPLATES_DIRS = SKILLS.map((s) => resolve(ROOT, 'skills', s.name, 'templates'));
 const MUSTACHE_RE = /\{\{[^}]+\}\}/;
 
 let badFound = false;
@@ -331,8 +372,8 @@ for (const f of allFiles) {
       badFound = true;
     }
   }
-  // Mustache markers are only allowed inside the templates directory.
-  const inTemplates = f.startsWith(TEMPLATES_DIR);
+  // Mustache markers are only allowed inside a skill's own templates directory.
+  const inTemplates = TEMPLATES_DIRS.some((dir) => f.startsWith(dir));
   if (!inTemplates && MUSTACHE_RE.test(content)) {
     fail('Unfilled {{token}} placeholder outside templates in: ' + rel(f));
     badFound = true;
@@ -395,14 +436,18 @@ if (!obsoleteFound) pass('No obsolete flags or output names found');
 // ---------------------------------------------------------------------------
 section('Source-brand leakage in skill files');
 
-const SKILL_DIR = resolve(ROOT, 'skills', 'showoff');
-if (!existsSync(SKILL_DIR)) {
-  warn('skills/showoff not present -- skipping leakage check');
-} else {
+// Constructed to avoid triggering the check on this file itself.
+const LEAK_RE = new RegExp('latent' + '[-_]?' + 'spaces' + '\\/' + 'brag', 'i');
+let leakFound = false;
+let anySkillDir = false;
+for (const skill of SKILLS) {
+  const SKILL_DIR = resolve(ROOT, 'skills', skill.name);
+  if (!existsSync(SKILL_DIR)) {
+    warn('skills/' + skill.name + ' not present -- skipping leakage check');
+    continue;
+  }
+  anySkillDir = true;
   const skillFiles = walkFiles(SKILL_DIR, ['node_modules']);
-  // Constructed to avoid triggering the check on this file itself.
-  const LEAK_RE = new RegExp('latent' + '[-_]?' + 'spaces' + '\\/' + 'brag', 'i');
-  let leakFound = false;
   for (const f of skillFiles) {
     if (!TEXT_EXTS.has(extname(f))) continue;
     if (LEAK_RE.test(readFileSync(f, 'utf8'))) {
@@ -410,8 +455,8 @@ if (!existsSync(SKILL_DIR)) {
       leakFound = true;
     }
   }
-  if (!leakFound) pass('No source-brand leakage in skill files');
 }
+if (anySkillDir && !leakFound) pass('No source-brand leakage in skill files');
 
 // ---------------------------------------------------------------------------
 // Summary
